@@ -2,7 +2,7 @@
 Writes every .html file from shared chrome + per-page content.
 Run:  python build_site.py
 This is a local dev tool - it is NOT needed by Netlify at runtime."""
-import os
+import os, re
 OUT = os.path.dirname(os.path.abspath(__file__))
 
 NAV_ITEMS = [("index.html", "Home"), ("about.html", "About"), ("members.html", "Members"),
@@ -17,7 +17,27 @@ SPRITE = (
 '<symbol id="i-a11y" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4" r="2"/><path d="M5 8h14M12 8v6m0 0-3 6m3-6 3 6"/></symbol>'
 '<symbol id="i-fb" viewBox="0 0 24 24" fill="currentColor"><path d="M22 12a10 10 0 1 0-11.6 9.9v-7H7.9V12h2.5V9.8c0-2.5 1.5-3.9 3.8-3.9 1.1 0 2.2.2 2.2.2v2.5h-1.3c-1.2 0-1.6.8-1.6 1.6V12h2.8l-.4 2.9h-2.4v7A10 10 0 0 0 22 12Z"/></symbol>'
 '<symbol id="i-ig" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/></symbol>'
+'<symbol id="i-cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h2M14 14h2M8 18h2"/></symbol>'
+'<symbol id="i-flag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22V4a1 1 0 0 1 1-1h11l-2 4 2 4H5"/></symbol>'
+'<symbol id="i-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></symbol>'
+'<symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></symbol>'
+'<symbol id="i-join" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M19 8v6M16 11h6"/></symbol>'
+'<symbol id="i-life" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="m4.9 4.9 4.3 4.3M14.8 14.8l4.3 4.3M14.8 9.2l4.3-4.3M4.9 19.1l4.3-4.3"/></symbol>'
+'<symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></symbol>'
+'<symbol id="i-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></symbol>'
+'<symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>'
 '</defs></svg>\n')
+
+SEARCH_DIALOG = '''
+<dialog class="search-dlg" id="searchDlg" aria-labelledby="searchTitle">
+  <form method="dialog" class="search-head"><h2 id="searchTitle">Find Anything</h2>
+    <button class="a11y-close" value="close" aria-label="Close search"><svg aria-hidden="true"><use href="#i-close"/></svg></button></form>
+  <label class="sr-only" for="searchInput">Search the HFFA site</label>
+  <input id="searchInput" type="search" placeholder="Try: grievance, MetLife, crisis, retirees" autocomplete="off" />
+  <p class="search-count" id="searchCount" aria-live="polite"></p>
+  <ul class="search-results" id="searchResults"></ul>
+</dialog>
+'''
 
 A11Y_PANEL = '''
 <button type="button" class="a11y-fab" id="a11yFab" aria-label="Open accessibility settings" aria-haspopup="dialog" aria-controls="a11yPanel"><svg aria-hidden="true"><use href="#i-a11y"/></svg></button>
@@ -101,14 +121,15 @@ def nav(active):
       '<span class="logo-text"><strong>Hawaii Fire Fighters Association</strong><span>HFFA Local 1463 · IAFF</span></span></a>'
       f'<div class="nav-desktop">{links}</div>'
       '<div class="nav-actions">'
+      '<button type="button" class="icon-btn" id="searchOpen" aria-label="Search the site" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-search"/></svg></button>'
       '<button type="button" class="icon-btn" id="a11yOpen" aria-label="Open accessibility settings" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-a11y"/></svg></button>'
-      '<a class="btn btn-gold nav-desktop-cta" href="contact.html#register">Become a Member</a>'
+      '<a class="btn btn-gold nav-desktop-cta" href="join.html">Become a Member</a>'
       '<button type="button" class="icon-btn nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false" aria-controls="mobileNav"><svg aria-hidden="true"><use href="#i-menu"/></svg></button>'
       '</div></nav></header>\n'
       '<div class="mobile-overlay" id="mobileOverlay" hidden></div>'
       '<nav class="mobile-nav" id="mobileNav" hidden aria-label="Mobile navigation"><div class="mn-head"><strong>HFFA 1463</strong>'
       '<button type="button" class="icon-btn" id="navClose" aria-label="Close menu"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>'
-      f'{mlinks}<a class="btn btn-gold" href="contact.html#register">Become a Member</a></nav>\n')
+      f'{mlinks}<a class="btn btn-gold" href="join.html">Become a Member</a></nav>\n')
 
 def footer():
     return ('<footer id="footer"><div class="wrap"><div class="footer-top">'
@@ -125,12 +146,30 @@ def footer():
       '</div></div>'
       '<div class="footer-cols">'
       '<div class="footer-col"><span class="label">Members</span>'
-      '<a href="members.html">Members</a><a href="benefits.html">Benefits</a><a href="wellness.html">Wellness</a><a href="retirees.html">Retirees</a></div>'
+      '<a href="members.html">Members</a><a href="benefits.html">Benefits</a><a href="wellness.html">Wellness</a><a href="retirees.html">Retirees</a><a href="join.html">Join HFFA</a></div>'
       '<div class="footer-col"><span class="label">Association</span>'
       '<a href="about.html">About Us</a><a href="news.html">News</a><a href="in-memoriam.html">In Memoriam</a><a href="shop.html">Shop</a><a href="contact.html">Contact</a></div>'
       '</div></div>'
       '<div class="footer-bottom"><span class="copy">© <span id="yr">2026</span> Hawaii Fire Fighters Association</span>'
       '<span class="strong-tag">Local 1463 Strong</span></div></div></footer>\n')
+
+CMD_TILES = '''    <a class="cmd-tile" href="members.html#shift-calendar"><svg aria-hidden="true"><use href="#i-cal"/></svg><b>Shift Calendar</b><span>Platoon schedules</span></a>
+    <a class="cmd-tile" href="members.html#file-a-grievance"><svg aria-hidden="true"><use href="#i-flag"/></svg><b>File a Grievance</b><span>Start with your steward</span></a>
+    <a class="cmd-tile" href="members.html#cba-documents"><svg aria-hidden="true"><use href="#i-doc"/></svg><b>CBA Documents</b><span>Your contract</span></a>
+    <a class="cmd-tile" href="benefits.html"><svg aria-hidden="true"><use href="#i-shield"/></svg><b>Benefits</b><span>MetLife, PEC, claims</span></a>
+    <a class="cmd-tile" href="join.html"><svg aria-hidden="true"><use href="#i-join"/></svg><b>Join HFFA</b><span>Member registration</span></a>
+    <a class="cmd-tile cmd-crisis" href="wellness.html"><svg aria-hidden="true"><use href="#i-life"/></svg><b>Crisis Support</b><span>988 and peer support</span></a>
+'''
+
+
+DOCK = ('<nav class="m-dock" aria-label="Quick actions">' + "".join(
+    f'<a href="{h}"{c}><svg aria-hidden="true"><use href="#{i}"/></svg>{l}</a>' for h, i, l, c in [
+    ("members.html#shift-calendar", "i-cal", "Schedule", ""), ("members.html#file-a-grievance", "i-flag", "Grievance", ""),
+    ("members.html#cba-documents", "i-doc", "CBA", ""), ("wellness.html", "i-life", "Get Help", ' class="dock-help"')]) + '</nav>\n')
+
+
+SEARCH = []  # filled by page(), written to search-index.js
+
 
 def page(filename, title, desc, active, main_html):
     html = (head(title, desc)
@@ -138,9 +177,18 @@ def page(filename, title, desc, active, main_html):
       + SPRITE
       + nav(active)
       + f'<main id="main">\n{main_html}\n</main>\n'
+      + ('' if filename in ('index.html', 'members.html', 'join.html') else
+         '<section class="cmd-band" aria-labelledby="cmdb-h"><div class="wrap"><h2 id="cmdb-h">Find It Fast</h2>'
+         f'<nav class="cmd-panel" aria-label="Member quick links">{CMD_TILES}</nav></div></section>\n')
       + footer()
-      + A11Y_PANEL
-      + '<script src="site.js" defer></script>\n</body>\n</html>')
+      + DOCK
+      + A11Y_PANEL + SEARCH_DIALOG
+      + '<script src="search-index.js" defer></script>\n<script src="site.js" defer></script>\n</body>\n</html>')
+    name = title.split(' - ')[0]
+    SEARCH.append({'t': name, 'u': filename, 'd': desc})
+    for sid, text in re.findall(r'<h2[^>]* id="([^"]+)"[^>]*>(.*?)</h2>', main_html, re.S):
+        if sid not in ('toc-h', 'do-h', 'reg-h', 'jq-h'):
+            SEARCH.append({'t': re.sub(r'<[^>]+>', '', text).replace('&amp;', '&').strip(), 'u': f'{filename}#{sid}', 'd': name})
     with open(os.path.join(OUT, filename), "w", encoding="utf-8") as f:
         f.write(html)
     print("wrote", filename, len(html), "bytes")
@@ -149,134 +197,99 @@ def page(filename, title, desc, active, main_html):
 # ======================= PAGE CONTENT =======================
 
 def main_home():
-    return r'''<div id="fb-root"></div>
-<script async defer crossorigin="anonymous" src="https://connect.facebook.net/en_US/sdk.js#xfbml=1&version=v19.0"></script>
-<div class="masthead">
+    return r'''<div class="masthead">
   <section class="wrap hero" id="top" aria-labelledby="hero-h">
     <div class="hero-main">
       <span class="label">Representing ~1,900 firefighters statewide</span>
       <h1 id="hero-h">You Can <span class="gold">Count On Us.</span></h1>
       <p class="hero-lead">HFFA Local 1463 has fought for Hawaii's fire service since 1963 - at the bargaining table, in the legislature, and alongside our members every single shift.</p>
       <div class="hero-cta">
-        <a class="btn btn-gold" href="contact.html#register">Become a Member</a>
+        <a class="btn btn-gold" href="join.html">Become a Member</a>
         <a class="btn btn-ghost" href="members.html">Contract Updates</a>
       </div>
     </div>
     <div class="hero-logo-wrap" aria-hidden="true"><img class="hero-logo" src="logo.png" alt="" /></div>
   </section>
-  <div class="quicklinks"><div class="wrap" aria-label="Quick links">
-    <a class="quick-btn" href="members.html"><span class="emoji" aria-hidden="true">📅</span> Shift Calendar</a>
-    <a class="quick-btn" href="members.html"><span class="emoji" aria-hidden="true">📋</span> File a Grievance</a>
-    <a class="quick-btn" href="members.html"><span class="emoji" aria-hidden="true">📄</span> CBA Documents</a>
-    <a class="quick-btn" href="benefits.html"><span class="emoji" aria-hidden="true">💊</span> Benefits Portal</a>
-    <a class="quick-btn" href="wellness.html"><span class="emoji" aria-hidden="true">🆘</span> Crisis Support</a>
-  </div></div>
+  <nav class="cmd-panel wrap" aria-label="Member quick links">
+'''+CMD_TILES+r'''  </nav>
 </div>
 
 <div class="wrap content">
-  <section aria-labelledby="notices-h" style="margin-bottom:36px">
-    <span class="red-bar" aria-hidden="true"></span>
-    <h2 class="hl" id="notices-h" style="font-size:22px;margin-bottom:14px">Latest Notices</h2>
-    <div class="notice-list">
-      <div class="notice"><span class="emoji" aria-hidden="true">🏛️</span><div><b>Office Closed: King Kamehameha I Day</b><span>The HFFA office is closed Thursday, June 11, reopening Friday. Enjoy the parades across the State and stay safe. Mahalo!</span></div></div>
-      <div class="notice"><span class="emoji" aria-hidden="true">🚗</span><div><b>Drive Pono: School's Out</b><span>Summer break and graduation season are here. Watch for our keiki, avoid distracted or impaired driving, and use a designated driver. Drive pono and arrive alive.</span></div></div>
+  <section class="status-banner" aria-labelledby="status-h">
+    <div class="status-copy">
+      <span class="status-chip"><span class="dot" aria-hidden="true"></span> Active Negotiations</span>
+      <h2 id="status-h">Contract Negotiations</h2>
+      <p>Active negotiations are ongoing. Member updates and documents are available through the secure portal.</p>
     </div>
+    <a class="btn btn-gold" href="members.html">View Contract Updates →</a>
   </section>
 
-  <div class="two-col">
-    <section class="feed" id="feed" aria-labelledby="feed-h">
-      <div class="feed-head">
-        <div><span class="red-bar" aria-hidden="true"></span><span class="label">Live from the field</span><h2 class="hl" id="feed-h">Your Union, Right Now</h2></div>
-        <a class="btn btn-outline-dark no-ul" href="https://www.instagram.com/hffa1463/" target="_blank" rel="noopener"><span class="emoji" aria-hidden="true">📸</span> Follow @hffa1463</a>
-      </div>
-      <div class="social-embeds">
-        <div class="social-col">
-          <h3 class="social-col-h">Latest on Instagram</h3>
-          <div class="ig-embed" id="ig-feed">
-            <!-- ===== BEHOLD INSTAGRAM WIDGET =====
-                 Paste the two lines from your Behold.so dashboard between these markers
-                 (then re-run: python build_site.py). They look like:
-                 <script src="https://w.behold.so/widget.js" type="module"></script>
-                 <behold-widget feed-id="YOUR_FEED_ID"></behold-widget>
-            -->
-            <a class="social-fallback" href="https://www.instagram.com/hffa1463/" target="_blank" rel="noopener">
-              <span class="emoji" aria-hidden="true">📸</span>
-              <b>Follow @hffa1463 on Instagram</b>
-              <span>See our latest photos &amp; reels →</span>
-            </a>
-          </div>
-        </div>
-        <div class="social-col">
-          <h3 class="social-col-h">Latest on Facebook</h3>
-          <div class="fb-page" data-href="https://www.facebook.com/HFFA1463" data-tabs="timeline" data-width="500" data-height="640" data-small-header="true" data-adapt-container-width="true" data-hide-cover="false" data-show-facepile="true">
-            <blockquote cite="https://www.facebook.com/HFFA1463" class="fb-xfbml-parse-ignore"><a href="https://www.facebook.com/HFFA1463">Hawaii Fire Fighters Association on Facebook</a></blockquote>
-          </div>
-          <a class="social-fallback" href="https://www.facebook.com/HFFA1463" target="_blank" rel="noopener" style="margin-top:12px">
-            <span class="emoji" aria-hidden="true">📘</span>
-            <b>Follow us on Facebook</b>
-            <span>HFFA Local 1463 →</span>
-          </a>
-        </div>
-      </div>
+  <div class="bulletin">
+    <section class="board-col" aria-labelledby="notices-h">
+      <h2 class="board-h" id="notices-h"><svg aria-hidden="true"><use href="#i-bell"/></svg> Latest Notices</h2>
+      <div class="board-item"><b>Office Closed: King Kamehameha I Day</b><span>The HFFA office is closed Thursday, June 11, reopening Friday. Enjoy the parades across the State and stay safe. Mahalo!</span></div>
+      <div class="board-item"><b>Drive Pono: School's Out</b><span>Summer break and graduation season are here. Watch for our keiki, avoid distracted or impaired driving, and use a designated driver. Drive pono and arrive alive.</span></div>
     </section>
-
-    <aside class="sidebar" id="sidebar" aria-labelledby="side-h">
-      <div class="sidebar-head"><span class="red-bar" aria-hidden="true"></span><span class="label">Notices &amp; Updates</span><h2 class="hl" id="side-h">What's Happening</h2></div>
-      <div class="contract-card">
-        <h3><span class="emoji" aria-hidden="true">📜</span> Contract Negotiations</h3>
-        <p>Active negotiations are ongoing. Member updates and documents are available through the secure portal.</p>
-        <a class="btn btn-gold" href="members.html">View Contract Updates →</a>
-      </div>
-      <div class="notice-card">
-        <h3><span class="emoji" aria-hidden="true">🕊️</span> In Memoriam</h3>
-        <p class="mem-item">Ret. Hawaii County FF George Sugi, passed May 6, 2026 (retired HFD 1985)</p>
-        <p class="mem-item">Ret. Honolulu Capt. Albert Young, 25 yrs, Quint 12; private service</p>
-        <p class="mem-item">Ret. Hawaii County FEO Darrel Sato, age 71, 25+ yrs of service</p>
-        <a class="card-link" href="in-memoriam.html">View In Memoriam →</a>
-      </div>
-      <div class="notice-card">
-        <h3><span class="emoji" aria-hidden="true">📅</span> Upcoming Events</h3>
-        <div class="event"><div class="event-date">Sat. Sept 19, 2026</div><div class="event-name">IAFF Fallen Fire Fighter Memorial</div><div class="event-loc">Colorado Springs, CO, honoring FF Jeffrey Fiala</div></div>
-        <div class="event"><div class="event-date">October 2026</div><div class="event-name">HFF Signature Chefs Food Festival</div><div class="event-loc">13th annual, HFD Headquarters</div></div>
-      </div>
-      <div class="cancer-card">
-        <h3><span class="emoji" aria-hidden="true">🎗️</span> Wellness &amp; Cancer Support</h3>
-        <p>Occupational cancer is the #1 cause of firefighter LODD. 247 of 311 IAFF line-of-duty deaths in 2025 were cancer-related.</p>
-        <a href="wellness.html">Wellness &amp; Support →</a>
-      </div>
-    </aside>
+    <section class="board-col" aria-labelledby="events-h">
+      <h2 class="board-h" id="events-h"><svg aria-hidden="true"><use href="#i-cal"/></svg> Upcoming Events</h2>
+      <div class="board-item"><div class="event-date">Sat. Sept 19, 2026</div><b>IAFF Fallen Fire Fighter Memorial</b><span>Colorado Springs, CO, honoring FF Jeffrey Fiala</span></div>
+      <div class="board-item"><div class="event-date">October 2026</div><b>HFF Signature Chefs Food Festival</b><span>13th annual, HFD Headquarters</span></div>
+    </section>
+    <section class="board-col" aria-labelledby="mem-h">
+      <h2 class="board-h" id="mem-h"><svg aria-hidden="true"><use href="#i-heart"/></svg> In Memoriam</h2>
+      <div class="board-item"><span>Ret. Hawaii County FF George Sugi, passed May 6, 2026 (retired HFD 1985)</span></div>
+      <div class="board-item"><span>Ret. Honolulu Capt. Albert Young, 25 yrs, Quint 12; private service</span></div>
+      <div class="board-item"><span>Ret. Hawaii County FEO Darrel Sato, age 71, 25+ yrs of service</span></div>
+      <a class="card-link" href="in-memoriam.html">View In Memoriam →</a>
+    </section>
   </div>
 
-  <section class="stats" aria-label="HFFA by the numbers">
+  <section class="wellness-strip" aria-labelledby="well-h">
+    <svg aria-hidden="true"><use href="#i-life"/></svg>
+    <div><h2 id="well-h">Wellness &amp; Cancer Support</h2>
+    <p>Occupational cancer is the #1 cause of firefighter LODD. 247 of 311 IAFF line-of-duty deaths in 2025 were cancer-related.</p></div>
+    <a class="btn btn-red" href="wellness.html">Wellness &amp; Support →</a>
+  </section>
+
+  <section class="social-strip" aria-labelledby="feed-h">
+    <h2 class="board-h" id="feed-h">Your Union, Right Now</h2>
+    <!-- BEHOLD INSTAGRAM WIDGET: paste the Behold.so embed here later, then re-run python build_site.py -->
+    <a class="social-card" href="https://www.instagram.com/hffa1463/" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-ig"/></svg><span><b>Follow @hffa1463 on Instagram</b>See our latest photos &amp; reels →</span></a>
+    <a class="social-card" href="https://www.facebook.com/HFFA1463" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-fb"/></svg><span><b>Follow us on Facebook</b>HFFA Local 1463 →</span></a>
+  </section>
+
+</div>
+
+<section class="closing-band" aria-labelledby="about-teaser-h"><div class="wrap">
+  <div class="stats" role="group" aria-label="HFFA by the numbers">
     <div class="stat"><div class="stat-num"><span class="count" data-target="1900" data-suffix="+">0</span></div><div class="stat-label">Active Members</div></div>
     <div class="stat"><div class="stat-num"><span class="count" data-target="63">0</span></div><div class="stat-label">Years Representing Hawaii</div></div>
     <div class="stat"><div class="stat-num"><span class="count" data-target="5">0</span></div><div class="stat-label">Departments Served</div></div>
     <div class="stat"><div class="stat-num"><span class="count" data-target="21">0</span></div><div class="stat-label">Contracts Negotiated</div></div>
-  </section>
-
-  <section aria-labelledby="res-h">
-    <div class="res-head"><span class="label">Member Resources</span><h2 class="hl" id="res-h">Everything You Need</h2></div>
-    <div class="res-grid">
-      <a class="res-card" href="benefits.html"><div class="res-ico" aria-hidden="true">📋</div><h3>Member Benefits</h3><p>HFFA MetLife Group Plan, PEC portal, legal coverage, and IAFF FIREPAC.</p><span class="card-link">View Benefits →</span></a>
-      <a class="res-card" href="members.html"><div class="res-ico" aria-hidden="true">📋</div><h3>Member Resources</h3><p>Shift calendar, CBA documents, grievances, and contract updates.</p><span class="card-link">View Members →</span></a>
-      <a class="res-card" href="wellness.html"><div class="res-ico" aria-hidden="true">💙</div><h3>Wellness &amp; Support</h3><p>Cancer awareness, behavioral health, and crisis &amp; peer support.</p><span class="card-link">Get Support →</span></a>
-    </div>
-  </section>
-
-  <section class="about-band" aria-labelledby="about-teaser-h" style="margin-top:48px">
-    <div class="about-copy">
-      <h2 id="about-teaser-h">Working For You 24/7</h2>
-      <p>Since 1963, HFFA Local 1463 has been the exclusive collective-bargaining representative for all City, State, and County firefighters in Hawai'i, an affiliate of the IAFF, AFL-CIO. When seconds count, our members protect lives knowing their Union is looking out for them.</p>
-    </div>
-    <a class="btn btn-gold" href="about.html">Learn About Us →</a>
-  </section>
-</div>'''
+  </div>
+  <h2 id="about-teaser-h">Working For You 24/7</h2>
+  <p>Since 1963, HFFA Local 1463 has been the exclusive collective-bargaining representative for all City, State, and County firefighters in Hawai'i, an affiliate of the IAFF, AFL-CIO. When seconds count, our members protect lives knowing their Union is looking out for them.</p>
+  <div class="hero-cta"><a class="btn btn-gold" href="join.html">Become a Member</a><a class="btn btn-ghost" href="about.html">Learn About Us →</a></div>
+</div></section>'''
 
 
-def page_body(label, h1, lead, inner):
+def page_body(label, h1, lead, inner, band=""):
+    toc = []
+    def anchor(m):  # give each h2 an id and list it in the side "On this page" nav
+        text = m.group(1)
+        slug = re.sub(r"[^a-z0-9]+", "-", re.sub(r"<[^>]+>|&[a-z]+;", " ", text).lower()).strip("-")
+        toc.append(f'<li><a href="#{slug}">{text}</a></li>')
+        return f'<h2 id="{slug}">{text}</h2>'
+    inner = re.sub(r"<h2>(.*?)</h2>", anchor, inner)
+    side = ('<aside class="doc-side" aria-label="Page tools">'
+      + (f'<nav class="side-card" aria-labelledby="toc-h"><h2 id="toc-h">On This Page</h2><ul>{"".join(toc)}</ul></nav>' if len(toc) > 1 else '')
+      + '<div class="side-card side-office"><h2>HFFA Office</h2>'
+      '<p><a href="tel:+18089491566">808-949-1566</a><br><a href="mailto:info@iafflocal1463.org">info@iafflocal1463.org</a></p>'
+      '<p>8:00 a.m. to 4:30 p.m., Mon to Fri</p>'
+      '<a class="btn btn-gold" href="join.html">Join HFFA</a></div></aside>')
     return (f'<section class="page-hero"><div class="wrap"><span class="label">{label}</span>'
-      f'<h1>{h1}</h1><p>{lead}</p></div></section>\n'
-      f'<div class="wrap content"><div class="prose">\n{inner}\n</div></div>')
+      f'<h1>{h1}</h1><p>{lead}</p></div></section>\n{band}'
+      f'<div class="wrap content doc-grid"><div class="prose">\n{inner}\n</div>{side}</div>')
 
 
 def main_benefits():
@@ -314,8 +327,16 @@ def main_benefits():
 <p>Dental insurance is <strong>not</strong> included in the MetLife plan. For dental, contact <a href="https://eutf.hawaii.gov/" target="_blank" rel="noopener">EUTF</a>, Oahu (808) 586-7390, Toll-Free 1-800-295-0089. Note: if you carry the 24-Hour Accident plan, you are covered for certain dental repairs resulting from an accident (see your Accident Certificate).</p>
 
 <p class="disclaimer">Anton Financial is not affiliated with Hawaii Fire Fighters Association.</p>'''
+    band = ('<section class="crisis-band" aria-labelledby="do-h"><div class="wrap">'
+      '<div class="crisis-copy"><h2 id="do-h">Use Your Benefits</h2>'
+      '<p>File a claim, manage enrollment, or talk to PEC. <strong>PEC call center:</strong> Mon to Fri 4 a.m. to 3 p.m. HST · Sat 5 to 11 a.m. HST</p></div>'
+      '<div class="crisis-btns">'
+      '<a class="btn btn-gold" href="https://servicing.online.metlife.com/public/site/presignin?grpNumber=231849" target="_blank" rel="noopener">File a Claim</a>'
+      '<a class="btn btn-ghost" href="https://metlife.benselect.com/Enroll/Login.aspx" target="_blank" rel="noopener">Manage Enrollment</a>'
+      '<a class="btn btn-ghost" href="tel:+18007476009"><svg aria-hidden="true"><use href="#i-phone"/></svg> Call PEC (800) 747-6009</a>'
+      '</div></div></section>\n')
     return page_body("Member Resources", "Medical &amp; Group Benefits",
-        "Voluntary supplemental coverage built for HFFA members: MetLife group benefits, PEC support, and health-screening credits.", inner)
+        "Voluntary supplemental coverage built for HFFA members: MetLife group benefits, PEC support, and health-screening credits.", inner, band)
 
 
 def main_news():
@@ -376,7 +397,7 @@ def main_retirees():
 
 def main_contact():
     return r'''<section class="page-hero"><div class="wrap"><span class="label">Get in Touch</span>
-<h1>Contact Us</h1><p>Questions, grievances, or membership updates - reach the HFFA Local 1463 office. We're here to help.</p></div></section>
+<h1>Contact Us</h1><p>Questions, grievances, or membership updates - reach the HFFA Local 1463 office. We're here to help.</p><p><a class="hero-jump" href="contact.html#register">Joining or updating your member info? ↓</a></p></div></section>
 
 <div class="wrap content">
   <div class="contact-grid">
@@ -425,13 +446,18 @@ def main_contact():
     </aside>
   </div>
 
-  <div class="form-section" id="register" style="margin-top:48px">
-    <span class="red-bar" aria-hidden="true"></span>
-    <h2>Member Registration &amp; Info</h2>
-    <p class="sub">New member or need to update your details? Submit your membership information below. <strong>Account login &amp; password setup are handled on our secure member portal</strong> - member portal login <em>coming soon</em>.</p>
-    <form class="form" name="membership-info" method="POST" data-netlify="true" netlify-honeypot="bot-field" action="/thanks.html" style="max-width:100%">
+  <section class="join-signpost" id="register" aria-labelledby="reg-h">
+    <div><h2 id="reg-h">Member Registration &amp; Info</h2>
+    <p>New member or need to update your details? Membership registration now has its own page.</p></div>
+    <a class="btn btn-gold" href="join.html">Go to Join HFFA →</a>
+  </section>
+</div>'''
+
+
+FORM_MEMBER = r'''    <form class="form" name="membership-info" method="POST" data-netlify="true" netlify-honeypot="bot-field" action="/thanks.html" style="max-width:100%">
       <input type="hidden" name="form-name" value="membership-info" />
       <p class="hp"><label>Don't fill this out if you're human: <input name="bot-field" /></label></p>
+      <fieldset><legend>You &amp; How to Reach You</legend>
       <div class="row two">
         <div class="field"><label for="m-first">First Name <span class="req" aria-hidden="true">*</span></label><input id="m-first" name="first-name" type="text" required autocomplete="given-name" /><span class="error" role="alert">Required.</span></div>
         <div class="field"><label for="m-last">Last Name <span class="req" aria-hidden="true">*</span></label><input id="m-last" name="last-name" type="text" required autocomplete="family-name" /><span class="error" role="alert">Required.</span></div>
@@ -453,6 +479,8 @@ def main_contact():
         <div class="field"><label for="m-phone">Phone</label><input id="m-phone" name="phone" type="tel" autocomplete="tel" /></div>
         <div class="field"><label for="m-mobile">Mobile</label><input id="m-mobile" name="mobile" type="tel" /></div>
       </div>
+      </fieldset>
+      <fieldset><legend>Your Service</legend>
       <div class="row two">
         <div class="field"><label for="m-status">Membership Status</label>
           <select id="m-status" name="membership-status"><option value="">Select…</option><option>Active Duty</option><option>Retired</option><option>Other</option></select></div>
@@ -467,11 +495,38 @@ def main_contact():
         <div class="field"><label for="m-hire">Appointment / Hire Date</label><input id="m-hire" name="hire-date" type="date" /></div>
         <div class="field"><label for="m-ret">Retirement Date</label><input id="m-ret" name="retirement-date" type="date" /></div>
       </div>
+      </fieldset>
       <button type="submit" class="btn btn-red">Submit Member Info</button>
       <p class="form-status" role="status" aria-live="polite"></p>
-    </form>
-  </div>
-</div>'''
+    </form>'''
+
+
+def main_join():
+    perks = ["Representing ~1,900 firefighters statewide", "At the bargaining table since 1963",
+             "MetLife supplemental group benefits", "Legal plan", "Grievance representation", "Crisis &amp; peer support"]
+    steps = [("1", "Send your info", "Fill out the member form below. It takes a few minutes."),
+             ("2", "The office follows up", "The HFFA office reviews your details and gets back to you."),
+             ("3", "Get connected", "Benefits, contract updates, and your union, on every shift.")]
+    proof = "".join(f'<li><svg aria-hidden="true"><use href="#i-shield"/></svg>{x}</li>' for x in perks)
+    st = "".join(f'<li><span class="step-n" aria-hidden="true">{n}</span><b>{t}</b><span>{d}</span></li>' for n, t, d in steps)
+    return ('<div class="masthead"><section class="wrap hero join-hero" aria-labelledby="join-h"><div class="hero-main">'
+      '<span class="label">Join HFFA Local 1463</span>'
+      '<h1 id="join-h">Stand With Your <span class="gold">Brothers &amp; Sisters.</span></h1>'
+      '<p class="hero-lead">The exclusive collective-bargaining representative for all City, State, and County firefighters in Hawai\'i, an affiliate of the IAFF, AFL-CIO.</p>'
+      '<div class="hero-cta"><a class="btn btn-gold" href="#register-form">Start Your Registration</a>'
+      '<a class="btn btn-ghost" href="tel:+18089491566">Call 808-949-1566</a></div></div>'
+      f'<ul class="proof-list" aria-label="What membership brings">{proof}</ul></section></div>\n'
+      '<div class="wrap content">\n'
+      f'<ol class="join-steps" aria-label="How joining works">{st}</ol>\n'
+      '<div class="join-grid">\n<div class="form-section" id="register-form">'
+      '<span class="red-bar" aria-hidden="true"></span><h2>Member Registration &amp; Info</h2>'
+      '<p class="sub">New member or need to update your details? Submit your membership information below. <strong>Account login &amp; password setup are handled on our secure member portal</strong> - member portal login <em>coming soon</em>.</p>\n'
+      + FORM_MEMBER +
+      '\n</div>\n<aside class="join-aside" aria-labelledby="jq-h"><h2 id="jq-h">Questions?</h2>'
+      '<p>The HFFA office is here to help.</p>'
+      '<p><a href="tel:+18089491566">808-949-1566</a> (Oahu)<br><a href="tel:+18003101566">800-310-1566</a> (Toll-Free)<br>'
+      '<a href="mailto:info@iafflocal1463.org">info@iafflocal1463.org</a></p>'
+      '<p>Office Hours: 8:00 a.m. to 4:30 p.m., Monday to Friday</p></aside>\n</div>\n</div>')
 
 
 def main_shop():
@@ -487,54 +542,86 @@ def main_shop():
     return page_body("Member Store", "Shop", "Official HFFA Local 1463 apparel and gear - proceeds support our members and community.", inner)
 
 
+def action_panel(pid, icon, title, text, buttons, extra=""):
+    ext = lambda h: ' target="_blank" rel="noopener"' if h.startswith("http") else ""
+    btns = "".join(f'<a class="btn {c}" href="{h}"{ext(h)}>{l}</a>' for h, l, c in buttons)
+    return (f'<section class="action-panel" id="{pid}" aria-labelledby="{pid}-h">'
+      f'<div class="ap-ico" aria-hidden="true"><svg><use href="#{icon}"/></svg></div>'
+      f'<div class="ap-body"><h2 id="{pid}-h">{title}</h2><p>{text}</p><div class="ap-btns">{btns}</div>{extra}</div></section>\n')
+
+
+GRIEVANCE_FORM = r'''<form class="form ap-form" name="grievance-intake" method="POST" data-netlify="true" netlify-honeypot="bot-field" action="/thanks.html">
+  <input type="hidden" name="form-name" value="grievance-intake" />
+  <p class="hp"><label>Don't fill this out if you're human: <input name="bot-field" /></label></p>
+  <p class="ap-form-h">Sample grievance intake</p>
+  <div class="row two">
+    <div class="field"><label for="g-name">Name <span class="req" aria-hidden="true">*</span></label><input id="g-name" name="name" type="text" required autocomplete="name" /><span class="error" role="alert">Please enter your name.</span></div>
+    <div class="field"><label for="g-email">Email <span class="req" aria-hidden="true">*</span></label><input id="g-email" name="email" type="email" required autocomplete="email" /><span class="error" role="alert">Please enter a valid email address.</span></div>
+  </div>
+  <div class="row two">
+    <div class="field"><label for="g-dept">Department</label><input id="g-dept" name="department" type="text" /></div>
+    <div class="field"><label for="g-shift">Shift</label><select id="g-shift" name="shift"><option value="">Select…</option><option>1st Platoon</option><option>2nd Platoon</option><option>3rd Platoon</option><option>Day Staff</option></select></div>
+  </div>
+  <div class="row"><div class="field"><label for="g-issue">What happened? <span class="req" aria-hidden="true">*</span></label><textarea id="g-issue" name="issue" required></textarea><span class="error" role="alert">Please describe the issue.</span></div></div>
+  <button type="submit" class="btn btn-gold">Send to the Office</button>
+  <p class="form-status" role="status" aria-live="polite"></p>
+</form>'''
+
+
 def main_members():
-    inner = r'''<p>Resources for active HFFA Local 1463 members. Most member documents are distributed through the office or the secure member system - <a href="contact.html">contact us</a> anytime and we'll get you what you need.</p>
-
-<h2>Contract &amp; Negotiations</h2>
-<div class="callout callout-red">
-  <h3>📜 Contract Negotiations &amp; Updates</h3>
-  <p>Active negotiations are ongoing. Member updates and the current collective bargaining agreement are shared with members directly. <a href="contact.html">Contact the office</a> for the latest status.</p>
-</div>
-
-<h2>Member Resources</h2>
-<div class="info-grid">
-  <div class="info-card" id="shift-calendar"><h3>Shift Calendar</h3><p>Current 1st, 2nd, and 3rd Platoon schedules for all departments. Request the latest schedule from the office.</p></div>
-  <div class="info-card" id="cba-documents"><h3>CBA Documents</h3><p>The collective bargaining agreement governing the terms and conditions of employment, available to members through the office.</p></div>
-  <div class="info-card" id="file-a-grievance"><h3>File a Grievance</h3><p>Have a workplace issue? Reach out to your union steward or the HFFA office to start the grievance process.</p></div>
-  <div class="info-card"><h3>Member Benefits</h3><p>Voluntary MetLife supplemental coverage, PEC support, and health-screening credits. <a href="benefits.html">See full Benefits →</a></p></div>
-</div>
-
-<div class="callout callout-gold">
-  <h3>🤝 Need something specific?</h3>
-  <p>For shift schedules, CBA documents, grievance help, or contract questions, <a href="contact.html">contact the HFFA office</a> at 808-949-1566 or info@iafflocal1463.org. Also see <a href="wellness.html">Wellness &amp; Support</a> for behavioral-health and cancer resources.</p>
-</div>'''
-    return page_body("For Our Members", "Members", "Shift schedules, CBA documents, grievances, contract updates, and benefits - everything for active Local 1463 members.", inner)
+    mail = "mailto:info@iafflocal1463.org?subject="
+    call = ("tel:+18089491566", "Call 808-949-1566", "btn-ghost")
+    tabs = "".join(f'<a href="#{h}"><svg aria-hidden="true"><use href="#{i}"/></svg>{l}</a>' for h, i, l in
+        [("shift-calendar", "i-cal", "Shift Calendar"), ("cba-documents", "i-doc", "CBA"),
+         ("file-a-grievance", "i-flag", "Grievance"), ("member-benefits", "i-shield", "Benefits")])
+    return ('<section class="page-hero"><div class="wrap"><span class="label">For Our Members</span><h1>Members</h1>'
+      '<p>Shift schedules, CBA documents, grievances, contract updates, and benefits - everything for active Local 1463 members.</p></div></section>\n'
+      f'<nav class="member-tabs" aria-label="Member sections"><div class="wrap">{tabs}</div></nav>\n'
+      '<div class="wrap content">\n'
+      '<p class="lead-note">Resources for active HFFA Local 1463 members. Most member documents are distributed through the office or the secure member system - <a href="contact.html">contact us</a> anytime and we\'ll get you what you need.</p>\n'
+      '<div class="callout callout-red"><h3>📜 Contract Negotiations &amp; Updates</h3>'
+      '<p>Active negotiations are ongoing. Member updates and the current collective bargaining agreement are shared with members directly. <a href="contact.html">Contact the office</a> for the latest status.</p></div>\n'
+      + action_panel("shift-calendar", "i-cal", "Shift Calendar",
+          "Current 1st, 2nd, and 3rd Platoon schedules for all departments. Request the latest schedule from the office.",
+          [(mail + "Shift%20Calendar%20Request", "Email for the Schedule", "btn-gold"), call])
+      + action_panel("cba-documents", "i-doc", "CBA Documents",
+          "The collective bargaining agreement governing the terms and conditions of employment, available to members through the office.",
+          [(mail + "CBA%20Copy%20Request", "Request a CBA Copy", "btn-gold"), call])
+      + action_panel("file-a-grievance", "i-flag", "File a Grievance",
+          "Have a workplace issue? Reach out to your union steward or the HFFA office to start the grievance process.",
+          [call], GRIEVANCE_FORM)
+      + action_panel("member-benefits", "i-shield", "Member Benefits",
+          "Voluntary MetLife supplemental coverage, PEC support, and health-screening credits.",
+          [("benefits.html", "See full Benefits →", "btn-gold")])
+      + '<div class="callout callout-gold"><h3>🤝 Need something specific?</h3>'
+      '<p>For shift schedules, CBA documents, grievance help, or contract questions, <a href="contact.html">contact the HFFA office</a> at 808-949-1566 or info@iafflocal1463.org. Also see <a href="wellness.html">Wellness &amp; Support</a> for behavioral-health and cancer resources.</p></div>\n'
+      '</div>')
 
 
 def main_wellness():
-    inner = r'''<p>Your health and safety come first. HFFA Local 1463 and the IAFF provide resources for firefighter wellness, from occupational cancer to behavioral health.</p>
-
-<h2>Firefighter Cancer Awareness</h2>
-<div class="callout callout-gold">
-  <h3>🎗️ Cancer is the #1 line-of-duty risk</h3>
-  <p>Occupational cancer is the leading cause of firefighter line-of-duty deaths. In 2025, 247 of 311 IAFF line-of-duty deaths were cancer-related. If you need assistance, the Firefighter Cancer Support Network can help.</p>
-  <p><a href="https://www.firefightercancersupport.org/request-assistance" target="_blank" rel="noopener">firefightercancersupport.org →</a></p>
-</div>
-
-<h2>Behavioral Health</h2>
-<h3>You Are Not Alone</h3>
-<p>The cumulative traumatic stresses faced by firefighters, paramedics, and EMTs can affect mental health and well-being. Support is available, and reaching out is a sign of strength.</p>
-
-<h3>IAFF Center of Excellence</h3>
-<p>The IAFF Center of Excellence for Behavioral Health Treatment and Recovery is an addiction-treatment facility built specifically for IAFF members, a safe place to recover alongside others who understand the job.</p>
-<p>13400 Edgemeade Rd, Upper Marlboro, MD 20772 · (301) 327-1955 · <a href="https://www.iaffrecoverycenter.com" target="_blank" rel="noopener">iaffrecoverycenter.com</a></p>
-<p>Learn more about IAFF <a href="https://www.iaff.org/behavioral-health/" target="_blank" rel="noopener">behavioral-health resources</a>.</p>
-
-<div class="callout callout-red">
-  <h3>📞 Need to talk now?</h3>
-  <p>If you or a member of your ʻohana is in crisis, call or text <strong>988</strong> (Suicide &amp; Crisis Lifeline), or reach the HFFA office at 808-949-1566 to connect with peer support.</p>
-</div>'''
-    return page_body("Wellness & Support", "Wellness", "Firefighter cancer awareness, behavioral health, and crisis & peer support for Local 1463 members and their families.", inner)
+    return ('<section class="page-hero"><div class="wrap"><span class="label">Wellness &amp; Support</span><h1>Wellness</h1>'
+      '<p>Firefighter cancer awareness, behavioral health, and crisis &amp; peer support for Local 1463 members and their families.</p></div></section>\n'
+      '<section class="crisis-band" aria-labelledby="crisis-h"><div class="wrap">'
+      '<div class="crisis-copy"><h2 id="crisis-h">Need to talk now?</h2>'
+      '<p>If you or a member of your ʻohana is in crisis, call or text <strong>988</strong> (Suicide &amp; Crisis Lifeline), or reach the HFFA office at 808-949-1566 to connect with peer support.</p></div>'
+      '<div class="crisis-btns">'
+      '<a class="btn btn-gold" href="tel:988"><svg aria-hidden="true"><use href="#i-phone"/></svg> Call 988</a>'
+      '<a class="btn btn-ghost" href="sms:988">Text 988</a>'
+      '<a class="btn btn-ghost" href="tel:+18089491566">HFFA Office: 808-949-1566</a>'
+      '</div></div></section>\n'
+      '<div class="wrap content">\n'
+      '<p class="lead-note">Your health and safety come first. HFFA Local 1463 and the IAFF provide resources for firefighter wellness, from occupational cancer to behavioral health.</p>\n'
+      + action_panel("cancer", "i-shield", "Firefighter Cancer Awareness",
+          "<b>Cancer is the #1 line-of-duty risk.</b> Occupational cancer is the leading cause of firefighter line-of-duty deaths. In 2025, 247 of 311 IAFF line-of-duty deaths were cancer-related. If you need assistance, the Firefighter Cancer Support Network can help.",
+          [("https://www.firefightercancersupport.org/request-assistance", "firefightercancersupport.org →", "btn-gold")])
+      + action_panel("behavioral-health", "i-heart", "Behavioral Health",
+          "<b>You Are Not Alone.</b> The cumulative traumatic stresses faced by firefighters, paramedics, and EMTs can affect mental health and well-being. Support is available, and reaching out is a sign of strength.",
+          [("https://www.iaff.org/behavioral-health/", "IAFF behavioral-health resources →", "btn-gold")])
+      + action_panel("center-of-excellence", "i-life", "IAFF Center of Excellence",
+          "The IAFF Center of Excellence for Behavioral Health Treatment and Recovery is an addiction-treatment facility built specifically for IAFF members, a safe place to recover alongside others who understand the job. 13400 Edgemeade Rd, Upper Marlboro, MD 20772.",
+          [("tel:+13013271955", "Call (301) 327-1955", "btn-gold"),
+           ("https://www.iaffrecoverycenter.com", "iaffrecoverycenter.com →", "btn-ghost")])
+      + '</div>')
 
 
 def main_inmemoriam():
@@ -585,7 +672,14 @@ if __name__ == "__main__":
     page("contact.html", "Contact - HFFA Local 1463",
          "Contact HFFA Local 1463: 1018 Palm Drive, Honolulu HI 96814 · 808-949-1566 · info@iafflocal1463.org. Member registration & info.",
          "contact.html", main_contact())
+    page("join.html", "Join - HFFA Local 1463",
+         "Join HFFA Local 1463: member registration for Hawai'i firefighters. Benefits, representation, and support since 1963.",
+         "join.html", main_join())
     page("shop.html", "Shop - HFFA Local 1463",
          "Official HFFA Local 1463 store: apparel, challenge coins, hats, and gear. Proceeds support our members and community.",
          "shop.html", main_shop())
+    import json
+    with open(os.path.join(OUT, "search-index.js"), "w", encoding="utf-8") as f:
+        f.write("window.HFFA_SEARCH=" + json.dumps(SEARCH, ensure_ascii=False) + ";\n")
+    print("wrote search-index.js", len(SEARCH), "entries")
     print("done.")

@@ -1,4 +1,4 @@
-# Netlify configuration — static site, no build step
+# Netlify configuration - static site, no build step
 [build]
   publish = "."
 

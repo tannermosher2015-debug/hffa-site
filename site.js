@@ -1,4 +1,4 @@
-/* HFFA Local 1463 — shared site behaviors.
+/* HFFA Local 1463 - shared site behaviors.
    Loaded on every page with `defer`. Page-specific blocks (post filter,
    counters, forms) no-op when their elements are absent. */
 (function(){
@@ -90,6 +90,21 @@
       for(var c=0;c<counters.length;c++){ io.observe(counters[c]); }
     } else { for(var d=0;d<counters.length;d++){ runCount(counters[d]); } }
   }
+
+  /* ---- Site search (index built by build_site.py into search-index.js) ---- */
+  var dlg=document.getElementById("searchDlg"), sIn=document.getElementById("searchInput"), sOut=document.getElementById("searchResults"), sCount=document.getElementById("searchCount");
+  function esc(t){ return String(t).replace(/[&<>"]/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+  function runSearch(){
+    var q=sIn.value.trim().toLowerCase(), words=q.split(/\s+/).filter(Boolean), idx=window.HFFA_SEARCH||[], hits=[];
+    if(words.length){ hits=idx.filter(function(e){ var hay=(e.t+" "+e.d).toLowerCase(); return words.every(function(w){ return hay.indexOf(w)>-1; }); }).slice(0,12); }
+    sOut.innerHTML=hits.map(function(e){ return '<li><a href="'+esc(e.u)+'"><b>'+esc(e.t)+'</b><span>'+esc(e.d)+'</span></a></li>'; }).join("");
+    sCount.textContent=words.length?(hits.length?hits.length+" result"+(hits.length===1?"":"s"):"No results. Try another word, or call the office at 808-949-1566."):"";
+  }
+  function openSearch(){ if(!dlg||!dlg.showModal) return; closeMobile(); dlg.showModal(); sIn.focus(); }
+  var sBtn=document.getElementById("searchOpen"); if(sBtn) sBtn.addEventListener("click",openSearch);
+  if(sIn){ sIn.addEventListener("input",runSearch); sIn.addEventListener("keydown",function(e){ if(e.key==="Escape"){ e.preventDefault(); dlg.close(); } }); }
+  if(dlg){ dlg.addEventListener("click",function(e){ if(e.target===dlg) dlg.close(); }); sOut.addEventListener("click",function(){ dlg.close(); }); }
+  document.addEventListener("keydown",function(e){ var t=e.target.tagName; if(e.key==="/"&&!/INPUT|TEXTAREA|SELECT/.test(t)&&!(dlg&&dlg.open)){ e.preventDefault(); openSearch(); } });
 
   var yr=document.getElementById("yr"); if(yr) yr.textContent=new Date().getFullYear();
 })();
