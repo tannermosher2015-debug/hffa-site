@@ -219,19 +219,19 @@ def main_home():
     <div class="status-copy">
       <span class="status-chip"><span class="dot" aria-hidden="true"></span> Active Negotiations</span>
       <h2 id="status-h">Contract Negotiations</h2>
-      <p>Active negotiations are ongoing. Member updates and documents are available through the secure portal.</p>
+      <p>Active negotiations are ongoing. Member updates and documents are available through the HFFA office. A secure member portal is coming soon.</p>
     </div>
     <a class="btn btn-gold" href="members.html">View Contract Updates →</a>
   </section>
 
   <div class="bulletin">
     <section class="board-col" aria-labelledby="notices-h">
-      <h2 class="board-h" id="notices-h"><svg aria-hidden="true"><use href="#i-bell"/></svg> Latest Notices</h2>
+      <h2 class="board-h" id="notices-h"><svg aria-hidden="true"><use href="#i-bell"/></svg> Recent Notices</h2>
       <div class="board-item"><b>Office Closed: King Kamehameha I Day</b><span>The HFFA office is closed Thursday, June 11, reopening Friday. Enjoy the parades across the State and stay safe. Mahalo!</span></div>
       <div class="board-item"><b>Drive Pono: School's Out</b><span>Summer break and graduation season are here. Watch for our keiki, avoid distracted or impaired driving, and use a designated driver. Drive pono and arrive alive.</span></div>
     </section>
     <section class="board-col" aria-labelledby="events-h">
-      <h2 class="board-h" id="events-h"><svg aria-hidden="true"><use href="#i-cal"/></svg> Upcoming Events</h2>
+      <h2 class="board-h" id="events-h"><svg aria-hidden="true"><use href="#i-cal"/></svg> Recent Events</h2>
       <div class="board-item"><div class="event-date">Sat. Sept 19, 2026</div><b>IAFF Fallen Fire Fighter Memorial</b><span>Colorado Springs, CO, honoring FF Jeffrey Fiala</span></div>
       <div class="board-item"><div class="event-date">October 2026</div><b>HFF Signature Chefs Food Festival</b><span>13th annual, HFD Headquarters</span></div>
     </section>
@@ -480,7 +480,7 @@ FORM_MEMBER = r'''    <form class="form" name="membership-info" method="POST" da
         <div class="field"><label for="m-mobile">Mobile</label><input id="m-mobile" name="mobile" type="tel" /></div>
       </div>
       </fieldset>
-      <fieldset><legend>Your Service</legend>
+      <fieldset><legend>Your Service (optional)</legend>
       <div class="row two">
         <div class="field"><label for="m-status">Membership Status</label>
           <select id="m-status" name="membership-status"><option value="">Select…</option><option>Active Duty</option><option>Retired</option><option>Other</option></select></div>
@@ -493,10 +493,11 @@ FORM_MEMBER = r'''    <form class="form" name="membership-info" method="POST" da
       </div>
       <div class="row two">
         <div class="field"><label for="m-hire">Appointment / Hire Date</label><input id="m-hire" name="hire-date" type="date" /></div>
-        <div class="field"><label for="m-ret">Retirement Date</label><input id="m-ret" name="retirement-date" type="date" /></div>
+        <div class="field"><label for="m-ret">Retirement Date (retirees only)</label><input id="m-ret" name="retirement-date" type="date" /></div>
       </div>
       </fieldset>
-      <button type="submit" class="btn btn-red">Submit Member Info</button>
+      <button type="submit" class="btn btn-gold">Submit Member Info</button>
+      <p class="form-note">The HFFA office reviews every submission and follows up with you. Your details are used only for union membership records.</p>
       <p class="form-status" role="status" aria-live="polite"></p>
     </form>'''
 
@@ -542,10 +543,10 @@ def main_shop():
     return page_body("Member Store", "Shop", "Official HFFA Local 1463 apparel and gear - proceeds support our members and community.", inner)
 
 
-def action_panel(pid, icon, title, text, buttons, extra=""):
+def action_panel(pid, icon, title, text, buttons, extra="", lite=False):
     ext = lambda h: ' target="_blank" rel="noopener"' if h.startswith("http") else ""
     btns = "".join(f'<a class="btn {c}" href="{h}"{ext(h)}>{l}</a>' for h, l, c in buttons)
-    return (f'<section class="action-panel" id="{pid}" aria-labelledby="{pid}-h">'
+    return (f'<section class="action-panel{" lite" if lite else ""}" id="{pid}" aria-labelledby="{pid}-h">'
       f'<div class="ap-ico" aria-hidden="true"><svg><use href="#{icon}"/></svg></div>'
       f'<div class="ap-body"><h2 id="{pid}-h">{title}</h2><p>{text}</p><div class="ap-btns">{btns}</div>{extra}</div></section>\n')
 
@@ -578,22 +579,22 @@ def main_members():
       '<p>Shift schedules, CBA documents, grievances, contract updates, and benefits - everything for active Local 1463 members.</p></div></section>\n'
       f'<nav class="member-tabs" aria-label="Member sections"><div class="wrap">{tabs}</div></nav>\n'
       '<div class="wrap content">\n'
-      '<p class="lead-note">Resources for active HFFA Local 1463 members. Most member documents are distributed through the office or the secure member system - <a href="contact.html">contact us</a> anytime and we\'ll get you what you need.</p>\n'
-      '<div class="callout callout-red"><h3>📜 Contract Negotiations &amp; Updates</h3>'
-      '<p>Active negotiations are ongoing. Member updates and the current collective bargaining agreement are shared with members directly. <a href="contact.html">Contact the office</a> for the latest status.</p></div>\n'
+      '<p class="lead-note">Resources for active HFFA Local 1463 members. Most member documents are distributed through the office while the secure member portal is built - <a href="contact.html">contact us</a> anytime and we\'ll get you what you need.</p>\n'
+      '<div class="callout callout-red"><h3><svg class="h-ico" aria-hidden="true"><use href="#i-doc"/></svg>Contract Negotiations &amp; Updates</h3>'
+      '<p>Active negotiations are ongoing. Member updates and the current collective bargaining agreement are shared with members directly. <a href="contact.html">Contact the office</a> for the latest status. A secure member portal is coming soon.</p></div>\n'
       + action_panel("shift-calendar", "i-cal", "Shift Calendar",
           "Current 1st, 2nd, and 3rd Platoon schedules for all departments. Request the latest schedule from the office.",
-          [(mail + "Shift%20Calendar%20Request", "Email for the Schedule", "btn-gold"), call])
+          [(mail + "Shift%20Calendar%20Request", "Email for the Schedule", "btn-gold"), call], lite=True)
       + action_panel("cba-documents", "i-doc", "CBA Documents",
           "The collective bargaining agreement governing the terms and conditions of employment, available to members through the office.",
-          [(mail + "CBA%20Copy%20Request", "Request a CBA Copy", "btn-gold"), call])
+          [(mail + "CBA%20Copy%20Request", "Request a CBA Copy", "btn-gold"), call], lite=True)
       + action_panel("file-a-grievance", "i-flag", "File a Grievance",
           "Have a workplace issue? Reach out to your union steward or the HFFA office to start the grievance process.",
           [call], GRIEVANCE_FORM)
       + action_panel("member-benefits", "i-shield", "Member Benefits",
           "Voluntary MetLife supplemental coverage, PEC support, and health-screening credits.",
-          [("benefits.html", "See full Benefits →", "btn-gold")])
-      + '<div class="callout callout-gold"><h3>🤝 Need something specific?</h3>'
+          [("benefits.html", "See full Benefits →", "btn-gold")], lite=True)
+      + '<div class="callout callout-gold"><h3><svg class="h-ico" aria-hidden="true"><use href="#i-phone"/></svg>Need something specific?</h3>'
       '<p>For shift schedules, CBA documents, grievance help, or contract questions, <a href="contact.html">contact the HFFA office</a> at 808-949-1566 or info@iafflocal1463.org. Also see <a href="wellness.html">Wellness &amp; Support</a> for behavioral-health and cancer resources.</p></div>\n'
       '</div>')
 
